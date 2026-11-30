@@ -16,3 +16,5 @@ $story.title
 $story.by
 $story.score
 
+#making it a string
+"$(story.score) points by $(story.by)"
