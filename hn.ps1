@@ -17,13 +17,16 @@ function Show-Story {
         [int]$Number
     )
     if ($null -eq $story.url ) {
-        Write-Host "No Link Found!"
+        $suffix = "(no link)"
     }
     else {
-        Write-Host "Link Found"
+        $suffix = ""
     }
-    return Write-Host "$($Number). $($story.title) by $($story.by) with $($story.score) score"
+    Write-Host "$($Number). $($story.title) by $($story.by) with $($story.score) score $($suffix)"
 }
+
+#stories array
+$stories = @()
 
 $i = 1
 #looping to get 10 stories
@@ -31,6 +34,27 @@ foreach ($id in $ids[0..9]) {
     #getting the story and displaying it
     $s = Get-Story -Id $id
     Show-Story -Story $s -Number $i
+    $stories += $s
     $i++
+}
+
+# Asking the user for their article of choice
+$storyNum = [int](Read-Host "Enter a story number to open (1-10)")
+
+$chosenID = "https://news.ycombinator.com/item?id=$id"
+
+
+#Making it open to the correct URL when selected
+if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
+    $chosen = $stories[$storyNum-1]
+    if ($suffix -eq "no link" ) {
+        Start-Process $chosenID
+    }
+    else {
+        Start-Process $chosen.url
+    }
+}
+else {
+    Write-Host "Enter a number between 1 - $($stories.count)"
 }
 
