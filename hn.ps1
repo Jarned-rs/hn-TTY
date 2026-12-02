@@ -29,7 +29,7 @@ function Get-Story {
     }
 }
 
-#show story function to print the one line summary 
+#show story function to print the one line summary
 function Show-Story {
     param (
         $story,
@@ -70,7 +70,7 @@ function Show-AllStories {
         Show-Story -Story $s -Number $i
         $i++
     }
-    
+
 }
 
 #stories array
@@ -124,6 +124,6 @@ while ($true) {
     Show-AllStories -stories $stories
     }
     else {
-        Write-Host "Enter a number between 1 - $($stories.count)" 
+        Write-Host "Enter a number between 1 - $($stories.count)"
     }
 }
