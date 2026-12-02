@@ -1,3 +1,8 @@
+#count variable to select how many stories you want
+param (
+    [ValidateRange(1,30)]
+    [int]$count = 10
+)
 # Store the base URL in a variable
 $baseURL = "https://hacker-news.firebaseio.com/v0"
 
@@ -36,50 +41,64 @@ function Show-Story {
     else {
         $suffix = ""
     }
-    <#
-    Write-Host "Done" -ForegroundColor Green
-    Write-Host "Careful" -ForegroundColor Yellow
-    #>
+
+
     #adding colour to make it look good
-    <# Write-Host "$($Number). $($story.title) by $($story.by) with $($story.score) score $($suffix)" #>
     Write-Host $Number -ForegroundColor Cyan -NoNewline
     Write-Host ". $($story.title) " -NoNewline
     Write-Host "by $($story.by) with $($story.score) score " -ForegroundColor DarkGray -NoNewline
-    if ($null -eq $suffix) {
-        Write-Host ""
-    }
-    else {
+    if ($suffix) {
         Write-Host $suffix -ForegroundColor Yellow -NoNewline
         Write-Host ""
     }
+    else {
+        Write-Host ""
+    }
+}
+
+
+#show all stories function to clear and redraw the stories
+function Show-AllStories {
+    param (
+        $stories
+    )
+    Clear-Host
+    Write-Host "Hacker News : Top Stories" -ForegroundColor DarkGreen
+    #defining counter
+    $i = 1
+    foreach ($s in $stories) {
+        Show-Story -Story $s -Number $i
+        $i++
+    }
+    
 }
 
 #stories array
 $stories = @()
 
-#defining counter
-$i = 1
+
 
 #getting the initial 10 stories
 #looping to get 10 stories
-foreach ($id in $ids[0..9]) {
+foreach ($id in $ids[0..($count -1)]) {
     #getting the story and displaying it
     $s = Get-Story -Id $id
     if ($null -eq $s) {
         continue
     }
     else {
-        Show-Story -Story $s -Number $i
         $stories += $s
-        $i++
     }
 
 }
 
+#showing the stories
+Show-AllStories -stories $stories
+
 #input validation and breaking
 while ($true) {
     # Asking the user for their article of choice
-    $storyNum = (Read-Host "Enter a story number to open (1-10) or type q to quit")
+    $storyNum = (Read-Host "Enter a story number to open (1-$($stories.count)) or type q to quit")
     #input validation and quit option
     if ($storyNum -eq "q") {
         break
@@ -100,7 +119,9 @@ while ($true) {
         }
         else {
             Start-Process $chosen.url
+            
         }
+    Show-AllStories -stories $stories
     }
     else {
         Write-Host "Enter a number between 1 - $($stories.count)" 
