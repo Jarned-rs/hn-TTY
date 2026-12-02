@@ -31,31 +31,37 @@ $stories = @()
 #defining counter
 $i = 1
 
+#getting the initial 10 stories
+#looping to get 10 stories
+foreach ($id in $ids[0..9]) {
+    #getting the story and displaying it
+    $s = Get-Story -Id $id
+    Show-Story -Story $s -Number $i
+    $stories += $s
+    $i++
+}
+
 #input validation and breaking
 while ($true) {
-    $answer = Read-Host "Enter a character or type q to end the program"
-    if ($answer -eq "q") {
+    # Asking the user for their article of choice
+    $storyNum = (Read-Host "Enter a story number to open (1-10) or type q to quit")
+    #input validation and quit option
+    if ($storyNum -eq "q") {
         break
     }
-    else {
-        #looping to get 10 stories
-        foreach ($id in $ids[0..9]) {
-            #getting the story and displaying it
-            $s = Get-Story -Id $id
-            Show-Story -Story $s -Number $i
-            $stories += $s
-            $i++
+        try {
+            $storynum = [int]$storyNum
         }
-        # Asking the user for their article of choice
-        $storyNum = [int](Read-Host "Enter a story number to open (1-10)")
+        catch {
+            Write-Host "Please type a number or q"
+            continue
+        }
 
-        $chosenID = "https://news.ycombinator.com/item?id=$id"
-        
         #Making it open to the correct URL when selected
         if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
-            $chosen = $stories[$storyNum-1]
-            if ($suffix -eq "no link" ) {
-                Start-Process $chosenID
+            $chosen = $stories[$storyNum - 1]
+            if ($null -eq $chosen.url ) {
+                Start-Process "https://news.ycombinator.com/item?id=$($chosen.id)"
             }
             else {
                 Start-Process $chosen.url
@@ -64,7 +70,8 @@ while ($true) {
         else {
             Write-Host "Enter a number between 1 - $($stories.count)"
         }
-    }
 }
+    
+
 
 
