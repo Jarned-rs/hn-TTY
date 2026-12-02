@@ -68,7 +68,7 @@ while ($true) {
             }
         }
         else {
-            Write-Host "Enter a number between 1 - $($stories.count)"
+            Write-Host "Enter a number between 1 - $($stories.count)" 
         }
 }
     
