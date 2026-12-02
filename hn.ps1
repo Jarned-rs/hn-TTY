@@ -36,7 +36,22 @@ function Show-Story {
     else {
         $suffix = ""
     }
-    Write-Host "$($Number). $($story.title) by $($story.by) with $($story.score) score $($suffix)"
+    <#
+    Write-Host "Done" -ForegroundColor Green
+    Write-Host "Careful" -ForegroundColor Yellow
+    #>
+    #adding colour to make it look good
+    <# Write-Host "$($Number). $($story.title) by $($story.by) with $($story.score) score $($suffix)" #>
+    Write-Host $Number -ForegroundColor Cyan -NoNewline
+    Write-Host ". $($story.title) " -NoNewline
+    Write-Host "by $($story.by) with $($story.score) score " -ForegroundColor DarkGray -NoNewline
+    if ($null -eq $suffix) {
+        Write-Host ""
+    }
+    else {
+        Write-Host $suffix -ForegroundColor Yellow -NoNewline
+        Write-Host ""
+    }
 }
 
 #stories array
