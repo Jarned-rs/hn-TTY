@@ -1,13 +1,27 @@
 # Store the base URL in a variable
 $baseURL = "https://hacker-news.firebaseio.com/v0"
-$ids = Invoke-RestMethod "https://hacker-news.firebaseio.com/v0/topstories.json"
+
+#network checks
+try {
+    $ids = Invoke-RestMethod "https://hacker-news.firebaseio.com/v0/topstories.json" -ErrorAction Stop -TimeoutSec 10
+}
+catch {
+    Write-Host "Couldn't reach the HackerNews API. Check your connection"
+    return
+}
+
 
 #get story function to take the ID and return the story object
 function Get-Story {
     param(
         [int]$id
     )
-    return Invoke-RestMethod "$baseURL/item/$id.json"
+    try {
+        return Invoke-RestMethod "$baseURL/item/$id.json" -ErrorAction Stop -TimeoutSec 10
+    }
+    catch {
+        return $null
+    }
 }
 
 #show story function to print the one line summary 
@@ -36,9 +50,15 @@ $i = 1
 foreach ($id in $ids[0..9]) {
     #getting the story and displaying it
     $s = Get-Story -Id $id
-    Show-Story -Story $s -Number $i
-    $stories += $s
-    $i++
+    if ($null -eq $s) {
+        continue
+    }
+    else {
+        Show-Story -Story $s -Number $i
+        $stories += $s
+        $i++
+    }
+
 }
 
 #input validation and breaking
@@ -49,29 +69,25 @@ while ($true) {
     if ($storyNum -eq "q") {
         break
     }
-        try {
-            $storynum = [int]$storyNum
-        }
-        catch {
-            Write-Host "Please type a number or q"
-            continue
-        }
+    try {
+        $storynum = [int]$storyNum
+    }
+    catch {
+        Write-Host "Please type a number or q"
+        continue
+    }
 
-        #Making it open to the correct URL when selected
-        if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
-            $chosen = $stories[$storyNum - 1]
-            if ($null -eq $chosen.url ) {
-                Start-Process "https://news.ycombinator.com/item?id=$($chosen.id)"
-            }
-            else {
-                Start-Process $chosen.url
-            }
+    #Making it open to the correct URL when selected
+    if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
+        $chosen = $stories[$storyNum - 1]
+        if ($null -eq $chosen.url ) {
+            Start-Process "https://news.ycombinator.com/item?id=$($chosen.id)"
         }
         else {
-            Write-Host "Enter a number between 1 - $($stories.count)" 
+            Start-Process $chosen.url
         }
+    }
+    else {
+        Write-Host "Enter a number between 1 - $($stories.count)" 
+    }
 }
-    
-
-
-
