@@ -2,14 +2,17 @@
 param (
     [ValidateRange(1, 30)]
     [int]$count = 10,
-#type variable to select the types of stories the user wants to see
+    #type variable to select the types of stories the user wants to see
     [ValidateSet("top", "new", "best")]
     [string]$Type = "top"
 )
-$endpoints = @{top = "topstories"; new = "newstories"; best = "beststories"}
+$endpoints = @{top = "topstories"; new = "newstories"; best = "beststories" }
 
 # Store the base URL in a variable
 $baseURL = "https://hacker-news.firebaseio.com/v0"
+
+#adding a storage file for fav articles
+$favFile = Join-Path $PSScriptRoot "favourites.json"
 
 #network checks
 try {
@@ -51,6 +54,53 @@ function Get-Age {
         return "$([System.Math]::Floor($age.TotalDays))d ago"
     }
 
+}
+
+#get favourites function to fetch your favourites
+function Get-Favourites {
+    if (-not (Test-Path $favFile)) {
+        return @()
+    }
+    try {
+        $text = $favFile | Get-Content -Path $favFile -Raw -ErrorAction Stop
+        if ([string]::IsNullOrWhiteSpace($text)) {
+            return @()
+        }
+        return @($text | ConvertFrom-Json)
+    }
+    catch {
+        return @("")
+    }
+}
+
+#save favourites function to be able to save articles
+function Save-Favourites {
+    param(
+        $favs
+    )
+    try {
+        $json = ConvertTo-Json -InputObject $favs
+        Set-Content -Path $favFile -Value $json -ErrorAction Stop
+    }
+    catch {
+        Write-Host "Couldn't save" -ForegroundColor Red
+    }
+}
+
+#add favourite function to add favourites (wow)
+function Add-Favourite {
+    param (
+        $story
+    )
+    $favs = @(Get-Favourites)
+    if ($favs.id -contains $story.id) {
+        Write-Host "Already Saved" -ForegroundColor Yellow
+        return
+    }
+    $small = [PSCustomObject]@{id =$story.id; title = $story.title; url =$story.url}
+    $favs += $small
+    Save-Favourites -favs $favs
+    Write-Host "Saved" -ForegroundColor Green
 }
 
 #show story function to print the one line summary
