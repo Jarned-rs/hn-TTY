@@ -1,14 +1,19 @@
 #count variable to select how many stories you want
 param (
-    [ValidateRange(1,30)]
-    [int]$count = 10
+    [ValidateRange(1, 30)]
+    [int]$count = 10,
+#type variable to select the types of stories the user wants to see
+    [ValidateSet("top", "new", "best")]
+    [string]$Type = "top"
 )
+$endpoints = @{top = "topstories"; new = "newstories"; best = "beststories"}
+
 # Store the base URL in a variable
 $baseURL = "https://hacker-news.firebaseio.com/v0"
 
 #network checks
 try {
-    $ids = Invoke-RestMethod "https://hacker-news.firebaseio.com/v0/topstories.json" -ErrorAction Stop -TimeoutSec 10
+    $ids = Invoke-RestMethod "$baseURL/$($endpoints[$type]).json" -ErrorAction Stop -TimeoutSec 10
 }
 catch {
     Write-Host "Couldn't reach the HackerNews API. Check your connection"
@@ -56,14 +61,17 @@ function Show-Story {
     }
 }
 
+#adjusting the headers base on type
+$heading = "$((Get-Culture).TextInfo.ToTitleCase($Type)) Stories"
 
 #show all stories function to clear and redraw the stories
 function Show-AllStories {
     param (
-        $stories
+        $stories, 
+        [string]$heading
     )
     Clear-Host
-    Write-Host "Hacker News : Top Stories" -ForegroundColor DarkGreen
+    Write-Host "Hacker News : $($heading)" -ForegroundColor DarkGreen
     #defining counter
     $i = 1
     foreach ($s in $stories) {
@@ -80,7 +88,7 @@ $stories = @()
 
 #getting the initial 10 stories
 #looping to get 10 stories
-foreach ($id in $ids[0..($count -1)]) {
+foreach ($id in $ids[0..($count - 1)]) {
     #getting the story and displaying it
     $s = Get-Story -Id $id
     if ($null -eq $s) {
@@ -93,7 +101,7 @@ foreach ($id in $ids[0..($count -1)]) {
 }
 
 #showing the stories
-Show-AllStories -stories $stories
+Show-AllStories -stories $stories -heading $heading
 
 #input validation and breaking
 while ($true) {
@@ -104,7 +112,7 @@ while ($true) {
         break
     }
     try {
-        $storynum = [int]$storyNum
+        $storyNum = [int]$storyNum
     }
     catch {
         Write-Host "Please type a number or q"
@@ -121,7 +129,7 @@ while ($true) {
             Start-Process $chosen.url
             
         }
-    Show-AllStories -stories $stories
+        Show-AllStories -stories $stories
     }
     else {
         Write-Host "Enter a number between 1 - $($stories.count)"
