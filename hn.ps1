@@ -34,6 +34,25 @@ function Get-Story {
     }
 }
 
+#get age function to be able to see when an article was posted
+function Get-Age {
+    param (
+        [long]$UnixTime
+    )
+    $posted = [System.DateTimeOffset]::FromUnixTimeSeconds($UnixTime)
+    $age = [System.DateTimeOffset]::UtcNow - $posted
+    if ($age.TotalMinutes -lt 60) {
+        return "$([System.Math]::Floor($age.TotalMinutes))mins ago"
+    }
+    elseif ($age.TotalHours -lt 24) {
+        return "$([System.Math]::Floor($age.TotalHours))hrs ago"
+    }
+    else {
+        return "$([System.Math]::Floor($age.TotalDays))d ago"
+    }
+
+}
+
 #show story function to print the one line summary
 function Show-Story {
     param (
@@ -51,7 +70,7 @@ function Show-Story {
     #adding colour to make it look good
     Write-Host $Number -ForegroundColor Cyan -NoNewline
     Write-Host ". $($story.title) " -NoNewline
-    Write-Host "by $($story.by) with $($story.score) score " -ForegroundColor DarkGray -NoNewline
+    Write-Host "by $($story.by) with $($story.score) score, $(Get-Age -UnixTime $story.time) " -ForegroundColor DarkGray -NoNewline
     if ($suffix) {
         Write-Host $suffix -ForegroundColor Yellow -NoNewline
         Write-Host ""
@@ -129,7 +148,7 @@ while ($true) {
             Start-Process $chosen.url
             
         }
-        Show-AllStories -stories $stories
+        Show-AllStories -stories $stories -heading $heading
     }
     else {
         Write-Host "Enter a number between 1 - $($stories.count)"
