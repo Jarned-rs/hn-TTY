@@ -62,14 +62,14 @@ function Get-Favourites {
         return @()
     }
     try {
-        $text = $favFile | Get-Content -Path $favFile -Raw -ErrorAction Stop
+        $text = Get-Content -Path $favFile -Raw -ErrorAction Stop
         if ([string]::IsNullOrWhiteSpace($text)) {
             return @()
         }
         return @($text | ConvertFrom-Json)
     }
     catch {
-        return @("")
+        return @()
     }
 }
 
@@ -97,10 +97,71 @@ function Add-Favourite {
         Write-Host "Already Saved" -ForegroundColor Yellow
         return
     }
-    $small = [PSCustomObject]@{id =$story.id; title = $story.title; url =$story.url}
+    $small = [PSCustomObject]@{id = $story.id; title = $story.title; url = $story.url }
     $favs += $small
     Save-Favourites -favs $favs
     Write-Host "Saved" -ForegroundColor Green
+}
+
+#open story function to open stories (wow again)
+function Open-Story {
+    param (
+        $chosen
+    )
+    if ($null -eq $chosen.url ) {
+        Start-Process "https://news.ycombinator.com/item?id=$($chosen.id)"
+    }
+    else {
+        Start-Process $chosen.url
+            
+    }
+}
+
+#show favourites to make a list of favourite stories
+function Show-Favourites {
+    while ($true) {
+        $favs = @(Get-Favourites)
+        Clear-Host
+        Write-Host "Favourites: " -ForegroundColor Green
+
+        if ($favs.count -eq 0) {
+            Write-Host "No favourites yet!" -ForegroundColor Yellow
+            Read-Host "Press Enter to go back"
+            return
+        }
+
+        $counter = 1
+        foreach ($fav in $favs) {
+            Write-Host "$($counter). " -NoNewline -ForegroundColor Cyan
+            Write-Host "$($fav.title)"
+            $counter++
+        }
+
+        $answer = Read-Host "Type a number to open, or b to go back"
+
+        if ($answer -eq "b") {
+            return
+        }
+
+        try {
+            $number = [int]$answer
+        }
+        catch {
+            Write-Host "Type a number, or b to go back" -ForegroundColor Red
+            Read-Host "Press Enter to go back"
+            continue
+        }
+
+        if ($number -ge 1 -and $number -le $favs.Count) {
+            Open-Story -chosen $favs[$number - 1]
+        }
+        else {
+            Write-Host "Enter a number within the valid range" -ForegroundColor Red
+            Read-Host "Press Enter to go back"
+            continue
+        }
+
+    }
 }
 
 #show story function to print the one line summary
@@ -175,13 +236,45 @@ Show-AllStories -stories $stories -heading $heading
 #input validation and breaking
 while ($true) {
     # Asking the user for their article of choice
-    $storyNum = (Read-Host "Enter a story number to open (1-$($stories.count)) or type q to quit")
+    $answer = (Read-Host "Enter a story number to open (1-$($stories.count)), type q to quit, f <number> to favourite, or v for a list of your favourites")
     #input validation and quit option
-    if ($storyNum -eq "q") {
+    if ($answer -eq "q") {
         break
     }
+
+    if ($answer -eq "v") {
+        Show-Favourites
+        Show-AllStories -stories $stories -heading $heading
+        continue
+    }
+
+    $parts = $answer -split " "
+
+    if ($parts[0] -eq "f") {
+        if ($parts.count -lt 2) {
+            Write-Host "Type f and a story number, like f 3" -ForegroundColor Yellow
+            continue
+        }
+        try {
+            $number = $parts[1]
+        }
+        catch {
+            Write-Host "Type f and a story number, like f 3" -ForegroundColor Yellow
+            continue
+        }
+
+        if ($number -ge 1 -and $number -le $stories.count) {
+            Add-Favourite -story $stories[$number - 1]
+        }
+        else {
+            Write-Host "Enter a number within the valid range!"
+        }
+        continue
+
+    }
+
     try {
-        $storyNum = [int]$storyNum
+        $answer = [int]$storyNum
     }
     catch {
         Write-Host "Please type a number or q"
@@ -191,16 +284,11 @@ while ($true) {
     #Making it open to the correct URL when selected
     if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
         $chosen = $stories[$storyNum - 1]
-        if ($null -eq $chosen.url ) {
-            Start-Process "https://news.ycombinator.com/item?id=$($chosen.id)"
-        }
-        else {
-            Start-Process $chosen.url
-            
-        }
-        Show-AllStories -stories $stories -heading $heading
+        Open-Story -Chosen $chosen
+        Show-AllStories -stories $stories -heading $heading       
     }
     else {
         Write-Host "Enter a number between 1 - $($stories.count)"
     }
+
 }
