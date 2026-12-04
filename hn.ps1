@@ -211,10 +211,27 @@ function Show-AllStories {
 
 }
 
+#get help command to store all commands in the project
+function Show-Help {
+    Clear-Host
+    Write-Host "Commands" -ForegroundColor Green
+    $commands = @(
+        [PSCustomObject]@{Key = "<number>"; Does = "Opens a story" }
+        [PSCustomObject]@{Key = "f <number>"; Does = "Favourites a story" }
+        [PSCustomObject]@{Key = "v"; Does = "View your favourites" }
+        [PSCustomObject]@{Key = "?"; Does = "Shows this screen"}
+        [PSCustomObject]@{Key = "q"; Does = "Quits the program"}
+    )
+    foreach ($c in $commands) {
+        Write-Host ("{0,-12}" -f $c.Key) -NoNewline -ForegroundColor Cyan
+        Write-Host $c.Does
+    }
+    Write-Host ""
+    Read-Host "Press Enter to go back"
+}
+
 #stories array
 $stories = @()
-
-
 
 #getting the initial 10 stories
 #looping to get 10 stories
@@ -236,7 +253,7 @@ Show-AllStories -stories $stories -heading $heading
 #input validation and breaking
 while ($true) {
     # Asking the user for their article of choice
-    $answer = (Read-Host "Enter a story number to open (1-$($stories.count)), type q to quit, f <number> to favourite, or v for a list of your favourites")
+    $answer = (Read-Host "Enter a story number to open (1-$($stories.count)), or ? for help").Trim()
     #input validation and quit option
     if ($answer -eq "q") {
         break
@@ -244,6 +261,12 @@ while ($true) {
 
     if ($answer -eq "v") {
         Show-Favourites
+        Show-AllStories -stories $stories -heading $heading
+        continue
+    }
+
+    if ($answer -eq "?") {
+        Show-Help
         Show-AllStories -stories $stories -heading $heading
         continue
     }
@@ -256,7 +279,7 @@ while ($true) {
             continue
         }
         try {
-            $number = $parts[1]
+            $number = [int]$parts[1]
         }
         catch {
             Write-Host "Type f and a story number, like f 3" -ForegroundColor Yellow
@@ -274,7 +297,7 @@ while ($true) {
     }
 
     try {
-        $answer = [int]$storyNum
+        $storyNum = [int]$answer
     }
     catch {
         Write-Host "Please type a number or q"
