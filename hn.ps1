@@ -219,12 +219,37 @@ function Show-Help {
         [PSCustomObject]@{Key = "<number>"; Does = "Opens a story" }
         [PSCustomObject]@{Key = "f <number>"; Does = "Favourites a story" }
         [PSCustomObject]@{Key = "v"; Does = "View your favourites" }
-        [PSCustomObject]@{Key = "?"; Does = "Shows this screen"}
-        [PSCustomObject]@{Key = "q"; Does = "Quits the program"}
+        [PSCustomObject]@{Key = "?"; Does = "Shows this screen" }
+        [PSCustomObject]@{Key = "q"; Does = "Quits the program" }
+        [PSCustomObject]@{Key = "i <number>"; Does = "Shows story details" }
     )
     foreach ($c in $commands) {
         Write-Host ("{0,-12}" -f $c.Key) -NoNewline -ForegroundColor Cyan
         Write-Host $c.Does
+    }
+    Write-Host ""
+    Read-Host "Press Enter to go back"
+}
+
+#function for showing details of a story when the user selects it
+function Show-Details {
+    param(
+        $story
+    )
+    Clear-Host
+    Write-Host "Story Details" -ForegroundColor Green
+    $rows = @(
+        [PSCustomObject]@{Label = "Title"; Value = $story.title }
+        [PSCustomObject]@{Label = "Author"; Value = $story.by }
+        [PSCustomObject]@{Label = "Score"; Value = $story.score }
+        [PSCustomObject]@{Label = "Comments"; Value = ($story.descendants ?? 0) }
+        [PSCustomObject]@{Label = "Posted"; Value = "Posted on $([DateTimeOffset]::FromUnixTimeSeconds($story.time).UtcDateTime.ToString("d MMM yyyy HH:mm")), which was $(Get-Age -UnixTime $story.time)" }
+        [PSCustomObject]@{Label = "Link"; Value = $story.url }
+        [PSCustomObject]@{Label = "Discussion"; Value = ($story.url ?? "none (discussion only)") }
+    )
+    foreach ($r in $rows) {
+        Write-Host ("{0,-12}" -f $r.Label) -NoNewline -ForegroundColor Cyan
+        Write-Host $r.Value
     }
     Write-Host ""
     Read-Host "Press Enter to go back"
@@ -293,25 +318,47 @@ while ($true) {
             Write-Host "Enter a number within the valid range!"
         }
         continue
-
     }
 
-    try {
-        $storyNum = [int]$answer
-    }
-    catch {
-        Write-Host "Please type a number or q"
-        continue
-    }
+    if ($parts[0] -eq "i") {
+        if ($parts.count -lt 2) {
+            Write-Host "Type i and a story number, like i 3" -ForegroundColor Yellow
+            continue
+        }
+        try {
+            $number = [int]$parts[1]
+        }
+        catch {
+            Write-Host "Type i and a story number, like i 3" -ForegroundColor Yellow
+            continue
+        }
+        if ($number -ge 1 -and $number -le $stories.count) {
+            
+                Show-Details -story $stories[$number - 1]
+                Show-AllStories -stories $stories -heading $heading
+            }
+        else {
+                Write-Host "Enter a number within the valid range"
+            }
+            continue
+        }
 
-    #Making it open to the correct URL when selected
-    if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
-        $chosen = $stories[$storyNum - 1]
-        Open-Story -Chosen $chosen
-        Show-AllStories -stories $stories -heading $heading       
-    }
-    else {
-        Write-Host "Enter a number between 1 - $($stories.count)"
-    }
+        try {
+            $storyNum = [int]$answer
+        }
+        catch {
+            Write-Host "Please type a number or q"
+            continue
+        }
 
-}
+        #Making it open to the correct URL when selected
+        if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
+            $chosen = $stories[$storyNum - 1]
+            Open-Story -Chosen $chosen
+            Show-AllStories -stories $stories -heading $heading       
+        }
+        else {
+            Write-Host "Enter a number between 1 - $($stories.count)"
+        }
+
+    }
