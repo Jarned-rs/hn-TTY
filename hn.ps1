@@ -258,7 +258,7 @@ function Show-Help {
         [PSCustomObject]@{Key = "q"; Does = "Quits the program" }
         [PSCustomObject]@{Key = "i <number>"; Does = "Shows story details" }
         [PSCustomObject]@{Key = "s <how>"; Does = "Sorts the stories (score, new, default)" }
-        [PSCustomObject]@{Key = stats; Does = "Shows stats for the list"}
+        [PSCustomObject]@{Key = "stats"; Does = "Shows stats for the list"}
     )
     foreach ($c in $commands) {
         Write-Host ("{0,-12}" -f $c.Key) -NoNewline -ForegroundColor Cyan
