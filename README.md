@@ -23,22 +23,26 @@ I made the project as a good introduction into the basics of powershell (variabl
 
 # Install & Run
 Run this command:
+```Powershell
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Jarned-rs/hn-TTY/main/hn.ps1" -OutFile hn.ps1
-
+```
 or
+```Powershell
 curl.exe -L -o hn.ps1 https://raw.githubusercontent.com/Jarned-rs/hn-TTY/main/hn.ps1
+```
 
 Then use this to run it:
-.\hn.ps1
+.\hn.ps1 or .\hn.ps1 -Count 6 -Type best (to set how many stories and what type to see)
 
 # How to use
 If you are using the program for the first time, read this before using:
-- When starting the program, assign the parameteres when starting to control how many stories should appear and the type E.G ".\hn.ps1 -Count 6 -Type best
+- When starting the program, assign the parameteres when starting to control how many stories should appear and the type 
 - When it loads, I would suggest using "?" to see the help screen and fully utilise the program
 - Favourites are stored in favourites.json
 
 # Photos
-![Screenshot1]("C:\Users\andre\Downloads\Screenshot 2026-12-05 143456.png")
-![Screenshot2]("C:\Users\andre\Downloads\Screenshot 2026-12-05 143357.png")
-![Screenshot3]("c:\Users\andre\Downloads\Screenshot 2026-12-05 143343.png")
+<img width="623" height="227" alt="Screenshot 2026-12-05 143456" src="https://github.com/user-attachments/assets/813dc426-fdb1-4c94-ad20-d75e16d1fe14" />
+<img width="965" height="138" alt="Screenshot 2026-12-05 143343" src="https://github.com/user-attachments/assets/c82e52c9-c746-4408-b5ea-db14272cd3b5" />
+<img width="538" height="92" alt="Screenshot 2026-12-05 143357" src="https://github.com/user-attachments/assets/949c1a32-3332-4187-b26b-6dd40f5681a7" />
+
 
