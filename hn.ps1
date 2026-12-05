@@ -137,10 +137,44 @@ function Show-Favourites {
             $counter++
         }
 
-        $answer = Read-Host "Type a number to open, or b to go back"
+        $answer = Read-Host "Type a number to open, d to delete or b to go back"
 
         if ($answer -eq "b") {
             return
+        }
+        
+        #deleting a favourite
+        $parts = $answer -split " "
+
+        if ($parts[0] -eq "d") {
+            if ($parts.count -lt 2) {
+                Write-Host "Type d and a favourite number, like d 2" -ForegroundColor Yellow
+                Read-Host "Press enter to continue"
+                continue
+            }
+
+            try {
+                $number = [int]$parts[1]
+            }
+            catch {
+                Write-Host "Type d and a favourite number, like d 2" -ForegroundColor Yellow
+                Read-Host "Press enter to continue"
+                continue
+            }
+
+            if($number -le $favs.count -and $number -ge 1) {
+                $target = $favs[$number - 1]
+                $confirm = Read-Host "Remove $($target.title)? (y/n)"
+                if($confirm -eq "y") {
+                    $favs = @($favs | Where-Object {$_.id -ne $target.id})
+                    Save-Favourites -favs $favs
+                }
+            }
+            else {
+                Write-Host "Enter a number within the valid range!" -ForegroundColor Red
+                Read-Host "Press enter to continue"
+            }
+            continue
         }
 
         try {
@@ -219,10 +253,11 @@ function Show-Help {
         [PSCustomObject]@{Key = "<number>"; Does = "Opens a story" }
         [PSCustomObject]@{Key = "f <number>"; Does = "Favourites a story" }
         [PSCustomObject]@{Key = "v"; Does = "View your favourites" }
+        [PSCustomObject]@{Key = "d <number>"; Does = "Removes a story from your favourites (in favourites view)"}
         [PSCustomObject]@{Key = "?"; Does = "Shows this screen" }
         [PSCustomObject]@{Key = "q"; Does = "Quits the program" }
         [PSCustomObject]@{Key = "i <number>"; Does = "Shows story details" }
-        [PSCustomObject]@{Key = "s <how>"; Does = "Sorts the stories (score, new, default)"}
+        [PSCustomObject]@{Key = "s <how>"; Does = "Sorts the stories (score, new, default)" }
     )
     foreach ($c in $commands) {
         Write-Host ("{0,-12}" -f $c.Key) -NoNewline -ForegroundColor Cyan
@@ -245,8 +280,8 @@ function Show-Details {
         [PSCustomObject]@{Label = "Score"; Value = $story.score }
         [PSCustomObject]@{Label = "Comments"; Value = ($story.descendants ?? 0) }
         [PSCustomObject]@{Label = "Posted"; Value = "Posted on $([DateTimeOffset]::FromUnixTimeSeconds($story.time).UtcDateTime.ToString("d MMM yyyy HH:mm")), which was $(Get-Age -UnixTime $story.time)" }
-        [PSCustomObject]@{Label = "Link"; Value = $story.url }
-        [PSCustomObject]@{Label = "Discussion"; Value = ($story.url ?? "none (discussion only)") }
+        [PSCustomObject]@{Label = "Link"; Value = ($story.url ?? "none (discussion only)") }
+        [PSCustomObject]@{Label = "Discussion"; Value = "https://news.ycombinator.com/item?id=$($story.id)"}
     )
     foreach ($r in $rows) {
         Write-Host ("{0,-12}" -f $r.Label) -NoNewline -ForegroundColor Cyan
@@ -338,13 +373,13 @@ while ($true) {
         }
         if ($number -ge 1 -and $number -le $stories.count) {
             
-                Show-Details -story $stories[$number - 1]
-                Show-AllStories -stories $stories -heading $heading
-            }
+            Show-Details -story $stories[$number - 1]
+            Show-AllStories -stories $stories -heading $heading
+        }
         else {
-                Write-Host "Enter a number within the valid range"
-            }
-            continue
+            Write-Host "Enter a number within the valid range"
+        }
+        continue
     }
 
     if ($parts[0] -eq "s") {
@@ -355,10 +390,10 @@ while ($true) {
         $choice = $parts[1]
 
         if ($choice -eq "score") {
-            $stories = $stories | Sort-Object -property $story.score -Descending
+            $stories = @($stories | Sort-Object -property score -Descending)
         }
         elseif ($choice -eq "new") {
-            $stories = $stories | Sort-Object -property $story.time -Descending
+            $stories = @($stories | Sort-Object -property time -Descending)
         }
         elseif ($choice -eq "default") {
             $stories = $original
@@ -373,20 +408,20 @@ while ($true) {
 
     try {
         $storyNum = [int]$answer
-        }
+    }
     catch {
         Write-Host "Please type a number or q"
         continue
     }
 
-        #Making it open to the correct URL when selected
-        if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
-            $chosen = $stories[$storyNum - 1]
-            Open-Story -Chosen $chosen
-            Show-AllStories -stories $stories -heading $heading       
-        }
-        else {
-            Write-Host "Enter a number between 1 - $($stories.count)"
-        }
-
+    #Making it open to the correct URL when selected
+    if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
+        $chosen = $stories[$storyNum - 1]
+        Open-Story -Chosen $chosen
+        Show-AllStories -stories $stories -heading $heading       
     }
+    else {
+        Write-Host "Enter a number between 1 - $($stories.count)"
+    }
+
+}
