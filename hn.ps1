@@ -222,6 +222,7 @@ function Show-Help {
         [PSCustomObject]@{Key = "?"; Does = "Shows this screen" }
         [PSCustomObject]@{Key = "q"; Does = "Quits the program" }
         [PSCustomObject]@{Key = "i <number>"; Does = "Shows story details" }
+        [PSCustomObject]@{Key = "s <how>"; Does = "Sorts the stories (score, new, default)"}
     )
     foreach ($c in $commands) {
         Write-Host ("{0,-12}" -f $c.Key) -NoNewline -ForegroundColor Cyan
@@ -271,6 +272,9 @@ foreach ($id in $ids[0..($count - 1)]) {
     }
 
 }
+
+#setting up the sort functions
+$original = $stories
 
 #showing the stories
 Show-AllStories -stories $stories -heading $heading
@@ -341,15 +345,39 @@ while ($true) {
                 Write-Host "Enter a number within the valid range"
             }
             continue
-        }
+    }
 
-        try {
-            $storyNum = [int]$answer
-        }
-        catch {
-            Write-Host "Please type a number or q"
+    if ($parts[0] -eq "s") {
+        if ($parts.count -lt 2) {
+            Write-Host "Type s score, s new, or s default" -ForegroundColor Yellow
             continue
         }
+        $choice = $parts[1]
+
+        if ($choice -eq "score") {
+            $stories = $stories | Sort-Object -property $story.score -Descending
+        }
+        elseif ($choice -eq "new") {
+            $stories = $stories | Sort-Object -property $story.time -Descending
+        }
+        elseif ($choice -eq "default") {
+            $stories = $original
+        }
+        else {
+            Write-Host "Type s score, s new, or s default" -ForegroundColor Yellow
+            continue
+        }
+        Show-AllStories -stories $stories -heading $heading
+        continue
+    }
+
+    try {
+        $storyNum = [int]$answer
+        }
+    catch {
+        Write-Host "Please type a number or q"
+        continue
+    }
 
         #Making it open to the correct URL when selected
         if ($storyNum -ge 1 -and $storyNum -le $stories.count) {
