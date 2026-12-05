@@ -162,11 +162,11 @@ function Show-Favourites {
                 continue
             }
 
-            if($number -le $favs.count -and $number -ge 1) {
+            if ($number -le $favs.count -and $number -ge 1) {
                 $target = $favs[$number - 1]
                 $confirm = Read-Host "Remove $($target.title)? (y/n)"
-                if($confirm -eq "y") {
-                    $favs = @($favs | Where-Object {$_.id -ne $target.id})
+                if ($confirm -eq "y") {
+                    $favs = @($favs | Where-Object { $_.id -ne $target.id })
                     Save-Favourites -favs $favs
                 }
             }
@@ -253,11 +253,12 @@ function Show-Help {
         [PSCustomObject]@{Key = "<number>"; Does = "Opens a story" }
         [PSCustomObject]@{Key = "f <number>"; Does = "Favourites a story" }
         [PSCustomObject]@{Key = "v"; Does = "View your favourites" }
-        [PSCustomObject]@{Key = "d <number>"; Does = "Removes a story from your favourites (in favourites view)"}
+        [PSCustomObject]@{Key = "d <number>"; Does = "Removes a story from your favourites (in favourites view)" }
         [PSCustomObject]@{Key = "?"; Does = "Shows this screen" }
         [PSCustomObject]@{Key = "q"; Does = "Quits the program" }
         [PSCustomObject]@{Key = "i <number>"; Does = "Shows story details" }
         [PSCustomObject]@{Key = "s <how>"; Does = "Sorts the stories (score, new, default)" }
+        [PSCustomObject]@{Key = stats; Does = "Shows stats for the list"}
     )
     foreach ($c in $commands) {
         Write-Host ("{0,-12}" -f $c.Key) -NoNewline -ForegroundColor Cyan
@@ -281,7 +282,7 @@ function Show-Details {
         [PSCustomObject]@{Label = "Comments"; Value = ($story.descendants ?? 0) }
         [PSCustomObject]@{Label = "Posted"; Value = "Posted on $([DateTimeOffset]::FromUnixTimeSeconds($story.time).UtcDateTime.ToString("d MMM yyyy HH:mm")), which was $(Get-Age -UnixTime $story.time)" }
         [PSCustomObject]@{Label = "Link"; Value = ($story.url ?? "none (discussion only)") }
-        [PSCustomObject]@{Label = "Discussion"; Value = "https://news.ycombinator.com/item?id=$($story.id)"}
+        [PSCustomObject]@{Label = "Discussion"; Value = "https://news.ycombinator.com/item?id=$($story.id)" }
     )
     foreach ($r in $rows) {
         Write-Host ("{0,-12}" -f $r.Label) -NoNewline -ForegroundColor Cyan
@@ -289,6 +290,37 @@ function Show-Details {
     }
     Write-Host ""
     Read-Host "Press Enter to go back"
+}
+
+#stats function
+function Show-Stats {
+    param (
+        $stories
+    )
+    Clear-Host
+    Write-Host "Statistics" -ForegroundColor Green
+    $m = $stories | Measure-Object -Property score -Average -Maximum -Sum
+    $top = $stories | Sort-Object -Property score -Descending | Select-Object -First 1
+    $commenters = $stories | Measure-Object -Property descendants -Sum
+    $topAuthor = $stories | Group-Object -Property by | Sort-Object -Property Count -Descending | Select-Object -First 1
+    $noLink = @($($stories) | Where-Object { -not $_.url }).Count
+
+
+    $rows = @(
+        [PSCustomObject]@{Label = "Stories"; Value = $stories.count }
+        [PSCustomObject]@{Label = "Avg Score"; Value = [System.Math]::Round($m.average, 1) }
+        [PSCustomObject]@{Label = "Top Score"; Value = "$($m.Maximum), $($top.Title)" }
+        [PSCustomObject]@{Label = "Comments"; Value = ($commenters.sum ?? 0) }
+        [PSCustomObject]@{Label = "Top Author"; Value = "$($topAuthor.name), with $($topAuthor.count) Stories" }
+        [PSCustomObject]@{Label = "No Link"; Value = $nolink }
+    )
+
+    foreach ($rr in $rows) {
+        Write-Host ("{0,-12}" -f $rr.Label) -NoNewline -ForegroundColor Cyan
+        Write-Host $rr.Value
+    }
+    Write-Host ""
+    Read-Host "Press enter to go back"
 }
 
 #stories array
@@ -331,6 +363,12 @@ while ($true) {
 
     if ($answer -eq "?") {
         Show-Help
+        Show-AllStories -stories $stories -heading $heading
+        continue
+    }
+
+    if ($answer -eq "stats") {
+        Show-Stats -stories $stories
         Show-AllStories -stories $stories -heading $heading
         continue
     }
